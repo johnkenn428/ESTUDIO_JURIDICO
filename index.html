@@ -1,0 +1,2113 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LexPeru Cloud | Gestión de Expedientes y Plazos Procesales</title>
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="description" content="Sistema de gestión de expedientes judiciales, agenda de escritos y control de plazos procesales conforme a la normativa peruana." />
+
+  <!-- Google Fonts: Inter & Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'sans-serif'],
+          },
+          colors: {
+            navy: {
+              850: '#131d33',
+              900: '#0f172a',
+              950: '#090e1a',
+            },
+            gold: {
+              400: '#fbbf24',
+              500: '#d97706',
+              600: '#b45309',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Custom Scrollbar for SaaS feel */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    .glass-header {
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(10px);
+    }
+    @keyframes pulse-subtle {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.65; }
+    }
+    .animate-pulse-subtle {
+      animation: pulse-subtle 2.2s infinite ease-in-out;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased selection:bg-amber-500 selection:text-white">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- App Shell -->
+  <div class="min-h-screen flex flex-col lg:flex-row">
+
+    <!-- Mobile Top Bar -->
+    <header class="lg:hidden bg-navy-900 text-white px-4 py-3 flex items-center justify-between sticky top-0 z-30 shadow-md">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center text-navy-950 font-bold shadow">
+          <i data-lucide="scale" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <span class="font-display font-bold text-base tracking-tight">LexPeru</span>
+          <span class="text-[10px] uppercase tracking-widest text-amber-400 block -mt-1">Estudio Jurídico</span>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="openNewCaseModal()" class="p-2 bg-amber-500 hover:bg-amber-600 text-navy-950 rounded-lg font-semibold text-xs flex items-center gap-1 shadow">
+          <i data-lucide="plus" class="w-4 h-4"></i> Expediente
+        </button>
+        <button onclick="toggleMobileSidebar()" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200">
+          <i data-lucide="menu" class="w-5 h-5"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- Mobile Backdrop -->
+    <div id="sidebar-backdrop" onclick="toggleMobileSidebar()" class="fixed inset-0 bg-slate-900/60 z-30 hidden lg:hidden backdrop-blur-xs"></div>
+
+    <!-- Sidebar Navigation -->
+    <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-40 h-screen w-72 bg-navy-900 text-slate-300 flex flex-col justify-between transition-transform duration-300 -translate-x-full lg:translate-x-0 border-r border-slate-800 shadow-xl">
+      <div>
+        <!-- Brand Logo -->
+        <div class="p-6 border-b border-slate-800/80 flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center text-navy-950 shadow-lg shadow-amber-500/20">
+              <i data-lucide="scale" class="w-6 h-6"></i>
+            </div>
+            <div>
+              <h1 class="font-display font-bold text-white text-lg tracking-tight leading-none">LexPeru <span class="text-amber-400">Cloud</span></h1>
+              <p class="text-[11px] text-slate-400 mt-1 font-medium">Gestión Procesal • Perú</p>
+            </div>
+          </div>
+          <button onclick="toggleMobileSidebar()" class="lg:hidden text-slate-400 hover:text-white p-1">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+
+        <!-- Quick Action Button -->
+        <div class="p-4">
+          <button onclick="openNewCaseModal()" class="w-full py-2.5 px-4 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-navy-950 font-semibold rounded-xl shadow-lg shadow-amber-600/20 flex items-center justify-center gap-2 transition-all cursor-pointer">
+            <i data-lucide="folder-plus" class="w-4 h-4"></i>
+            <span>Nuevo Expediente</span>
+          </button>
+        </div>
+
+        <!-- Main Navigation Links -->
+        <nav class="px-3 space-y-1 mt-1" id="main-nav">
+          <button onclick="switchTab('dashboard')" data-tab="dashboard" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors bg-slate-800/90 text-white">
+            <span class="flex items-center gap-3">
+              <i data-lucide="layout-dashboard" class="w-4 h-4 text-amber-400"></i>
+              Panel Ejecutivo
+            </span>
+            <span id="nav-badge-critical" class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-red-500/20 text-red-400 border border-red-500/30 hidden">0</span>
+          </button>
+
+          <button onclick="switchTab('cases')" data-tab="cases" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-white hover:bg-slate-800/50 transition-colors">
+            <span class="flex items-center gap-3">
+              <i data-lucide="folders" class="w-4 h-4"></i>
+              Expedientes y Carpetas
+            </span>
+            <span id="nav-badge-cases" class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-slate-800 text-slate-300">0</span>
+          </button>
+
+          <button onclick="switchTab('tasks')" data-tab="tasks" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-white hover:bg-slate-800/50 transition-colors">
+            <span class="flex items-center gap-3">
+              <i data-lucide="file-signature" class="w-4 h-4"></i>
+              Escritos y Agenda
+            </span>
+            <span id="nav-badge-tasks" class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-amber-500/20 text-amber-300">0</span>
+          </button>
+
+          <button onclick="switchTab('calculator')" data-tab="calculator" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-white hover:bg-slate-800/50 transition-colors">
+            <span class="flex items-center gap-3">
+              <i data-lucide="calculator" class="w-4 h-4"></i>
+              Calculadora Plazos Perú
+            </span>
+          </button>
+
+          <button onclick="switchTab('backup')" data-tab="backup" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-white hover:bg-slate-800/50 transition-colors">
+            <span class="flex items-center gap-3">
+              <i data-lucide="hard-drive-download" class="w-4 h-4"></i>
+              Instalar y Respaldo
+            </span>
+          </button>
+        </nav>
+      </div>
+
+      <!-- Sidebar Footer: Urgency Legend & Install Prompt -->
+      <div class="p-4 border-t border-slate-800/80 space-y-3">
+        <div class="bg-slate-800/60 rounded-xl p-3 border border-slate-700/50">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">Semáforo de Urgencia</p>
+          <div class="space-y-1.5 text-xs">
+            <div class="flex items-center justify-between">
+              <span class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-red-500"></span> Crítico / Hoy</span>
+              <span class="text-slate-400 text-[11px]">≤ 0 días</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-orange-500"></span> Urgente</span>
+              <span class="text-slate-400 text-[11px]">1-3 háb.</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span> Próximo</span>
+              <span class="text-slate-400 text-[11px]">4-7 háb.</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> En Plazo</span>
+              <span class="text-slate-400 text-[11px]">> 7 háb.</span>
+            </div>
+          </div>
+        </div>
+
+        <button onclick="openInstallModal()" class="w-full py-2 px-3 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-xs font-medium flex items-center justify-center gap-2 border border-slate-700 transition-colors">
+          <i data-lucide="download" class="w-3.5 h-3.5 text-amber-400"></i>
+          Instalar App en PC / Móvil
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 flex flex-col min-w-0">
+
+      <!-- Top Header Bar (Desktop) -->
+      <header class="hidden lg:flex glass-header sticky top-0 z-20 border-b border-slate-200 px-8 py-4 items-center justify-between">
+        <div>
+          <h2 id="page-title" class="font-display font-bold text-xl text-slate-900">Panel Ejecutivo del Estudio</h2>
+          <p id="page-subtitle" class="text-xs text-slate-500 mt-0.5">Control de plazos procesales peruanos, vencimientos SINOE y carga procesal</p>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <!-- Global Search -->
+          <div class="relative w-72">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input type="text" id="global-search" oninput="handleGlobalSearch(this.value)" placeholder="Buscar expediente, cliente, juzgado..." class="w-full pl-9 pr-3 py-2 bg-slate-100 hover:bg-slate-200/70 focus:bg-white border border-transparent focus:border-amber-500 rounded-xl text-xs outline-none transition-all" />
+          </div>
+
+          <!-- Notification Bell -->
+          <button onclick="requestBrowserNotifications()" id="btn-notify" title="Activar alertas de vencimiento" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 relative transition-colors">
+            <i data-lucide="bell-ring" class="w-4 h-4"></i>
+            <span id="bell-dot" class="w-2 h-2 rounded-full bg-red-500 absolute top-2 right-2"></span>
+          </button>
+
+          <!-- Quick New Task -->
+          <button onclick="openNewTaskModal()" class="px-3.5 py-2 bg-navy-900 hover:bg-navy-850 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 shadow-sm transition-colors">
+            <i data-lucide="plus-circle" class="w-4 h-4 text-amber-400"></i>
+            Agendar Escrito / Tarea
+          </button>
+        </div>
+      </header>
+
+      <!-- Views Container -->
+      <div class="p-4 sm:p-6 lg:p-8 flex-1 max-w-7xl w-full mx-auto">
+
+        <!-- ==================== TAB 1: DASHBOARD ==================== -->
+        <section id="tab-dashboard" class="space-y-6">
+          <!-- Today Date Banner -->
+          <div class="bg-gradient-to-r from-navy-900 via-navy-850 to-slate-900 rounded-2xl p-5 sm:p-6 text-white shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-4 border border-slate-800">
+            <div>
+              <div class="flex items-center gap-2 text-amber-400 text-xs font-semibold uppercase tracking-wider mb-1">
+                <i data-lucide="calendar-check" class="w-4 h-4"></i>
+                <span id="current-date-label">Cargando fecha...</span>
+              </div>
+              <h3 class="font-display font-bold text-lg sm:text-xl">Estudio Jurídico & Asociados — Control Diario</h3>
+              <p class="text-slate-300 text-xs sm:text-sm mt-1">Cómputo automático de días hábiles conforme al TUO del CPC, NCPP, NLPT y feriados nacionales del Perú.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="switchTab('calculator')" class="px-3.5 py-2 bg-white/10 hover:bg-white/20 text-white rounded-xl text-xs font-medium backdrop-blur-xs flex items-center gap-1.5 border border-white/10 transition-colors">
+                <i data-lucide="calculator" class="w-4 h-4 text-amber-400"></i> Calcular Plazo
+              </button>
+              <button onclick="exportDatabaseJSON()" class="px-3.5 py-2 bg-amber-500 hover:bg-amber-400 text-navy-950 rounded-xl text-xs font-semibold flex items-center gap-1.5 shadow transition-colors">
+                <i data-lucide="download-cloud" class="w-4 h-4"></i> Respaldo Rápido
+              </button>
+            </div>
+          </div>
+
+          <!-- KPI Cards -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs flex items-start justify-between">
+              <div>
+                <p class="text-xs font-medium text-slate-500">Críticos / Vencen Hoy</p>
+                <h4 id="kpi-critical" class="font-display font-bold text-3xl text-red-600 mt-1">0</h4>
+                <p class="text-[11px] text-red-600/80 font-medium mt-1">Requieren presentación inmediata</p>
+              </div>
+              <div class="w-10 h-10 rounded-xl bg-red-50 text-red-600 flex items-center justify-center">
+                <i data-lucide="alert-octagon" class="w-5 h-5"></i>
+              </div>
+            </div>
+
+            <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs flex items-start justify-between">
+              <div>
+                <p class="text-xs font-medium text-slate-500">Urgentes (1 - 3 días háb.)</p>
+                <h4 id="kpi-urgent" class="font-display font-bold text-3xl text-orange-600 mt-1">0</h4>
+                <p class="text-[11px] text-slate-500 mt-1">Escritos en etapa de revisión</p>
+              </div>
+              <div class="w-10 h-10 rounded-xl bg-orange-50 text-orange-600 flex items-center justify-center">
+                <i data-lucide="clock" class="w-5 h-5"></i>
+              </div>
+            </div>
+
+            <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs flex items-start justify-between">
+              <div>
+                <p class="text-xs font-medium text-slate-500">Expedientes Activos</p>
+                <h4 id="kpi-active-cases" class="font-display font-bold text-3xl text-slate-900 mt-1">0</h4>
+                <p class="text-[11px] text-emerald-600 font-medium mt-1">Carpetas digitales al día</p>
+              </div>
+              <div class="w-10 h-10 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center">
+                <i data-lucide="briefcase" class="w-5 h-5"></i>
+              </div>
+            </div>
+
+            <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs flex items-start justify-between">
+              <div>
+                <p class="text-xs font-medium text-slate-500">Escritos Pendientes</p>
+                <h4 id="kpi-pending-tasks" class="font-display font-bold text-3xl text-amber-600 mt-1">0</h4>
+                <p class="text-[11px] text-slate-500 mt-1">Por ingresar en Mesa Partes / SINOE</p>
+              </div>
+              <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+                <i data-lucide="file-text" class="w-5 h-5"></i>
+              </div>
+            </div>
+          </div>
+
+          <!-- Two-column Executive Section -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Priority Deadlines List -->
+            <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+              <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                <div>
+                  <h3 class="font-display font-bold text-base text-slate-900">Próximos Vencimientos Procesales</h3>
+                  <p class="text-xs text-slate-500">Ordenados por urgencia y días hábiles restantes (Perú)</p>
+                </div>
+                <button onclick="switchTab('tasks')" class="text-xs font-semibold text-amber-600 hover:text-amber-700 flex items-center gap-1">
+                  Ver todos <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+              <div id="dashboard-deadlines-list" class="divide-y divide-slate-100">
+                <!-- Populated by JS -->
+              </div>
+            </div>
+
+            <!-- Matter Breakdown & Next Peruvian Holidays -->
+            <div class="space-y-6">
+              <!-- Carga por Materia -->
+              <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5">
+                <h3 class="font-display font-bold text-base text-slate-900 mb-3">Carga por Especialidad</h3>
+                <div id="matter-distribution" class="space-y-3">
+                  <!-- Populated by JS -->
+                </div>
+              </div>
+
+              <!-- Próximos Feriados Nacionales Perú -->
+              <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5">
+                <div class="flex items-center justify-between mb-3">
+                  <h3 class="font-display font-bold text-base text-slate-900">Días Inhábiles / Feriados</h3>
+                  <span class="text-[10px] font-bold px-2 py-0.5 bg-red-50 text-red-600 rounded-full border border-red-200">PERÚ</span>
+                </div>
+                <p class="text-xs text-slate-500 mb-3">Excluidos automáticamente en el cómputo de plazos procesales:</p>
+                <div id="upcoming-holidays-list" class="space-y-2 text-xs">
+                  <!-- Populated by JS -->
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 2: EXPEDIENTES Y CARPETAS ==================== -->
+        <section id="tab-cases" class="hidden space-y-5">
+          <!-- Filter Bar -->
+          <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col md:flex-row gap-3 justify-between">
+            <div class="flex flex-1 flex-wrap gap-2">
+              <div class="relative flex-1 min-w-[200px]">
+                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                <input type="text" id="filter-case-search" oninput="renderCases()" placeholder="N° Expediente (ej. 01234-2025), cliente, juzgado..." class="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs outline-none focus:border-amber-500" />
+              </div>
+
+              <select id="filter-case-matter" onchange="renderCases()" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-700 outline-none focus:border-amber-500">
+                <option value="ALL">Todas las Materias</option>
+                <option value="Civil">Civil</option>
+                <option value="Penal">Penal (NCPP)</option>
+                <option value="Laboral">Laboral (NLPT)</option>
+                <option value="Administrativo">Administrativo (LPAG)</option>
+                <option value="Constitucional">Constitucional</option>
+                <option value="Familia">Familia</option>
+              </select>
+
+              <select id="filter-case-urgency" onchange="renderCases()" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-700 outline-none focus:border-amber-500">
+                <option value="ALL">Todos los Niveles de Urgencia</option>
+                <option value="critical">🔴 Crítico / Vence Hoy</option>
+                <option value="urgent">🟠 Urgente (1-3 días)</option>
+                <option value="upcoming">🟡 Próximo (4-7 días)</option>
+                <option value="normal">🟢 En Plazo Normal</option>
+                <option value="archived">⚪ Archivado / Suspendido</option>
+              </select>
+            </div>
+
+            <button onclick="openNewCaseModal()" class="px-4 py-2 bg-navy-900 hover:bg-navy-850 text-white rounded-xl text-xs font-semibold flex items-center justify-center gap-2 shrink-0">
+              <i data-lucide="folder-plus" class="w-4 h-4 text-amber-400"></i> Crear Carpeta Judicial
+            </button>
+          </div>
+
+          <!-- Cases Grid -->
+          <div id="cases-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+            <!-- Populated by JS -->
+          </div>
+        </section>
+
+        <!-- ==================== TAB 3: AGENDA DE ESCRITOS Y TAREAS ==================== -->
+        <section id="tab-tasks" class="hidden space-y-5">
+          <!-- Controls -->
+          <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <button onclick="setTaskView('board')" id="btn-view-board" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-navy-900 text-white flex items-center gap-1.5">
+                <i data-lucide="columns-3" class="w-3.5 h-3.5"></i> Tablero Kanban
+              </button>
+              <button onclick="setTaskView('list')" id="btn-view-list" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 flex items-center gap-1.5">
+                <i data-lucide="list-checks" class="w-3.5 h-3.5"></i> Lista Priorizada
+              </button>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <button onclick="exportTasksCSV()" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-medium flex items-center gap-1.5">
+                <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-600"></i> Exportar Excel/CSV
+              </button>
+              <button onclick="openNewTaskModal()" class="px-3.5 py-2 bg-amber-500 hover:bg-amber-600 text-navy-950 rounded-xl text-xs font-semibold flex items-center gap-1.5">
+                <i data-lucide="plus" class="w-4 h-4"></i> Nuevo Escrito / Plazo
+              </button>
+            </div>
+          </div>
+
+          <!-- Kanban Board View -->
+          <div id="tasks-board-view" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+            <!-- Column 1: Pendiente -->
+            <div class="bg-slate-100/80 rounded-2xl p-3.5 border border-slate-200/70 flex flex-col">
+              <div class="flex items-center justify-between mb-3 px-1">
+                <span class="font-display font-bold text-xs uppercase tracking-wider text-slate-700 flex items-center gap-2">
+                  <span class="w-2 h-2 rounded-full bg-slate-500"></span> Pendiente
+                </span>
+                <span id="col-count-pendiente" class="text-xs font-bold bg-white px-2 py-0.5 rounded-full text-slate-600 shadow-2xs">0</span>
+              </div>
+              <div id="kanban-pendiente" class="space-y-3 flex-1 min-h-[200px]"></div>
+            </div>
+
+            <!-- Column 2: En Redacción -->
+            <div class="bg-amber-50/50 rounded-2xl p-3.5 border border-amber-200/60 flex flex-col">
+              <div class="flex items-center justify-between mb-3 px-1">
+                <span class="font-display font-bold text-xs uppercase tracking-wider text-amber-900 flex items-center gap-2">
+                  <span class="w-2 h-2 rounded-full bg-amber-500"></span> En Redacción
+                </span>
+                <span id="col-count-redaccion" class="text-xs font-bold bg-white px-2 py-0.5 rounded-full text-amber-700 shadow-2xs">0</span>
+              </div>
+              <div id="kanban-redaccion" class="space-y-3 flex-1 min-h-[200px]"></div>
+            </div>
+
+            <!-- Column 3: Revisión Socio -->
+            <div class="bg-blue-50/50 rounded-2xl p-3.5 border border-blue-200/60 flex flex-col">
+              <div class="flex items-center justify-between mb-3 px-1">
+                <span class="font-display font-bold text-xs uppercase tracking-wider text-blue-900 flex items-center gap-2">
+                  <span class="w-2 h-2 rounded-full bg-blue-600"></span> Revisión Socio
+                </span>
+                <span id="col-count-revision" class="text-xs font-bold bg-white px-2 py-0.5 rounded-full text-blue-700 shadow-2xs">0</span>
+              </div>
+              <div id="kanban-revision" class="space-y-3 flex-1 min-h-[200px]"></div>
+            </div>
+
+            <!-- Column 4: Presentado SINOE / Mesa Partes -->
+            <div class="bg-emerald-50/50 rounded-2xl p-3.5 border border-emerald-200/60 flex flex-col">
+              <div class="flex items-center justify-between mb-3 px-1">
+                <span class="font-display font-bold text-xs uppercase tracking-wider text-emerald-900 flex items-center gap-2">
+                  <span class="w-2 h-2 rounded-full bg-emerald-600"></span> Presentado (SINOE)
+                </span>
+                <span id="col-count-presentado" class="text-xs font-bold bg-white px-2 py-0.5 rounded-full text-emerald-700 shadow-2xs">0</span>
+              </div>
+              <div id="kanban-presentado" class="space-y-3 flex-1 min-h-[200px]"></div>
+            </div>
+          </div>
+
+          <!-- List View -->
+          <div id="tasks-list-view" class="hidden bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-slate-200 bg-slate-50 text-[11px] uppercase tracking-wider text-slate-500">
+                  <th class="py-3.5 px-4">Urgencia</th>
+                  <th class="py-3.5 px-4">Escrito / Actuación</th>
+                  <th class="py-3.5 px-4">Expediente / Cliente</th>
+                  <th class="py-3.5 px-4">Vencimiento</th>
+                  <th class="py-3.5 px-4">Estado</th>
+                  <th class="py-3.5 px-4 text-right">Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="tasks-table-body" class="divide-y divide-slate-100 text-xs">
+                <!-- Populated by JS -->
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 4: CALCULADORA DE PLAZOS NORMATIVA PERUANA ==================== -->
+        <section id="tab-calculator" class="hidden space-y-6">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <!-- Calculator Form -->
+            <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/80 shadow-xs p-6 space-y-5">
+              <div class="border-b border-slate-100 pb-4">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-amber-600">Motor Jurídico Peruano</span>
+                <h3 class="font-display font-bold text-lg text-slate-900 mt-0.5">Calculadora Oficial de Plazos Procesales</h3>
+                <p class="text-xs text-slate-500 mt-1">Excluye sábados, domingos y feriados nacionales del Perú (incluye Ley 31788, 31822, etc.).</p>
+              </div>
+
+              <!-- Preset Selector -->
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Tipo de Acto Procesal (Normativa Peruana)</label>
+                <select id="calc-preset" onchange="applyDeadlinePreset()" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-800 outline-none focus:border-amber-500">
+                  <option value="custom">-- Plazo Personalizado --</option>
+                  <optgroup label="Código Procesal Civil (TUO CPC)">
+                    <option value="3|business|Apelación de Auto Civil (Art. 376 CPC)">Apelación de Auto con/sin efecto suspensivo — 3 días hábiles</option>
+                    <option value="5|business|Apelación de Sentencia Civil - Conocimiento/Abreviado (Art. 373 CPC)">Apelación de Sentencia (Conocimiento / Abreviado) — 5 días hábiles</option>
+                    <option value="3|business|Apelación de Sentencia Sumarísimo (Art. 556 CPC)">Apelación de Sentencia (Proceso Sumarísimo) — 3 días hábiles</option>
+                    <option value="10|business|Recurso de Casación Civil (Art. 387 CPC)">Recurso de Casación Civil — 10 días hábiles</option>
+                    <option value="30|business|Contestación de Demanda - Conocimiento (Art. 478 CPC)">Contestación de Demanda (Proceso de Conocimiento) — 30 días hábiles</option>
+                    <option value="10|business|Contestación de Demanda - Abreviado (Art. 491 CPC)">Contestación de Demanda (Proceso Abreviado) — 10 días hábiles</option>
+                    <option value="5|business|Contestación de Demanda - Sumarísimo (Art. 554 CPC)">Contestación de Demanda (Proceso Sumarísimo) — 5 días hábiles</option>
+                    <option value="5|business|Contradicción Proceso Único de Ejecución (Art. 690-D CPC)">Contradicción en Ejecución de Garantías / Título Ejecutivo — 5 días hábiles</option>
+                  </optgroup>
+                  <optgroup label="Nuevo Código Procesal Penal (NCPP - D. Leg. 957)">
+                    <option value="3|business|Apelación de Auto Penal (Art. 414.1.c NCPP)">Apelación de Auto Penal (Prisión preventiva, etc.) — 3 días hábiles</option>
+                    <option value="5|business|Apelación de Sentencia Penal (Art. 414.1.b NCPP)">Apelación de Sentencia Penal — 5 días hábiles</option>
+                    <option value="10|business|Recurso de Casación Penal (Art. 414.1.a NCPP)">Recurso de Casación Penal — 10 días hábiles</option>
+                    <option value="10|business|Absolución de Acusación Fiscal (Art. 350 NCPP)">Absolución de Traslado de Acusación Fiscal — 10 días hábiles</option>
+                  </optgroup>
+                  <optgroup label="Nueva Ley Procesal del Trabajo (Ley 29497)">
+                    <option value="5|business|Apelación de Sentencia Laboral (Art. 32 NLPT)">Apelación de Sentencia Laboral — 5 días hábiles</option>
+                    <option value="10|business|Casación Laboral (Art. 35 NLPT)">Recurso de Casación Laboral — 10 días hábiles</option>
+                  </optgroup>
+                  <optgroup label="Procedimiento Administrativo General (TUO Ley 27444)">
+                    <option value="15|business|Recurso de Reconsideración / Apelación (Art. 218 LPAG)">Recurso de Reconsideración o Apelación Administrativa — 15 días hábiles</option>
+                    <option value="5|business|Descargos Procedimiento Sancionador (TUO LPAG)">Presentación de Descargos Administrativos — 5 días hábiles</option>
+                  </optgroup>
+                </select>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1.5">Fecha de Notificación / Cédula</label>
+                  <input type="date" id="calc-start-date" onchange="calculatePeruvianDeadline()" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-800 outline-none focus:border-amber-500" />
+                </div>
+
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1.5">Cantidad de Días</label>
+                  <div class="flex gap-2">
+                    <input type="number" id="calc-days" value="5" min="1" max="365" oninput="calculatePeruvianDeadline()" class="w-24 px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none focus:border-amber-500" />
+                    <select id="calc-day-type" onchange="calculatePeruvianDeadline()" class="flex-1 px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-800 outline-none focus:border-amber-500">
+                      <option value="business">Días Hábiles (Norma general)</option>
+                      <option value="calendar">Días Naturales / Calendario</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              <!-- SINOE Rule Toggle -->
+              <div class="p-3.5 bg-amber-50/70 border border-amber-200/80 rounded-xl flex items-start gap-3">
+                <input type="checkbox" id="calc-sinoe" checked onchange="calculatePeruvianDeadline()" class="mt-0.5 w-4 h-4 accent-amber-600 rounded cursor-pointer" />
+                <label for="calc-sinoe" class="text-xs text-slate-700 cursor-pointer">
+                  <span class="font-bold text-slate-900 block">Aplicar Regla de Notificación Electrónica SINOE (Art. 155-C LOPJ)</span>
+                  La resolución surte efectos desde el <strong>segundo día hábil siguiente</strong> en que se ingresa la notificación a la casilla electrónica. (Si es notificación física o en audiencia, desmarcar).
+                </label>
+              </div>
+            </div>
+
+            <!-- Calculation Result Card -->
+            <div class="lg:col-span-5 bg-navy-900 text-white rounded-2xl p-6 shadow-lg flex flex-col justify-between border border-slate-800">
+              <div>
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-semibold uppercase tracking-wider text-amber-400">Resultado del Cómputo</span>
+                  <span id="calc-urgency-pill" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">En Plazo</span>
+                </div>
+
+                <div class="mt-5 p-4 rounded-xl bg-slate-800/80 border border-slate-700">
+                  <p class="text-xs text-slate-400">Último día hábil para presentar escrito:</p>
+                  <h4 id="calc-result-date" class="font-display font-bold text-2xl sm:text-3xl text-white mt-1">--/--/----</h4>
+                  <p id="calc-result-dayname" class="text-xs text-amber-400 font-medium mt-1 capitalize">--</p>
+                </div>
+
+                <!-- Step by step breakdown -->
+                <div class="mt-5 space-y-2.5 text-xs">
+                  <div class="flex justify-between py-1.5 border-b border-slate-800">
+                    <span class="text-slate-400">Fecha de depósito / notificación:</span>
+                    <span id="calc-detail-notif" class="font-medium text-slate-200">--</span>
+                  </div>
+                  <div class="flex justify-between py-1.5 border-b border-slate-800">
+                    <span class="text-slate-400">Surte efectos legales (Inicio cómputo):</span>
+                    <span id="calc-detail-effective" class="font-medium text-amber-300">--</span>
+                  </div>
+                  <div class="flex justify-between py-1.5 border-b border-slate-800">
+                    <span class="text-slate-400">Días inhábiles / feriados omitidos:</span>
+                    <span id="calc-detail-skipped" class="font-medium text-slate-200">0 días</span>
+                  </div>
+                </div>
+
+                <div id="calc-holidays-skipped-box" class="mt-3 hidden p-2.5 rounded-lg bg-red-500/10 border border-red-500/20 text-[11px] text-red-300">
+                  <!-- Populated when holidays fall inside window -->
+                </div>
+              </div>
+
+              <div class="mt-6 pt-4 border-t border-slate-800">
+                <button onclick="sendCalculatedToTaskModal()" class="w-full py-2.5 px-4 bg-amber-500 hover:bg-amber-400 text-navy-950 font-bold rounded-xl text-xs flex items-center justify-center gap-2 shadow transition-colors">
+                  <i data-lucide="calendar-plus" class="w-4 h-4"></i>
+                  Agendar este Vencimiento en un Expediente
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 5: INSTALAR Y RESPALDO ==================== -->
+        <section id="tab-backup" class="hidden space-y-6">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <!-- Install as App Card -->
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-6 space-y-4">
+              <div class="w-12 h-12 rounded-2xl bg-navy-900 text-amber-400 flex items-center justify-center shadow">
+                <i data-lucide="monitor-smartphone" class="w-6 h-6"></i>
+              </div>
+              <div>
+                <h3 class="font-display font-bold text-lg text-slate-900">Uso Diario e Instalación en Escritorio / Móvil</h3>
+                <p class="text-xs text-slate-500 mt-1 leading-relaxed">
+                  LexPeru Cloud funciona 100% offline en tu navegador con guardado automático instantáneo. Puedes instalarlo como aplicación independiente en Windows, Mac, Android o iOS, o descargar una copia portátil.
+                </p>
+              </div>
+
+              <div class="bg-slate-50 p-4 rounded-xl border border-slate-200/70 space-y-2 text-xs text-slate-700">
+                <p class="font-bold text-slate-900">Pasos para fijar en tu PC o Celular:</p>
+                <p>1. <strong>Chrome / Edge (PC):</strong> Haz clic en el ícono de <span class="font-semibold text-navy-900">"Instalar"</span> en la barra de direcciones o en <em>Menú (⋮) → Guardar y compartir → Instalar página como aplicación</em>.</p>
+                <p>2. <strong>Android / iPhone:</strong> Abre el menú del navegador y selecciona <em>"Agregar a la pantalla de inicio"</em>.</p>
+                <p>3. <strong>Versión Portable Local:</strong> Descarga el archivo HTML completo para abrirlo sin internet desde cualquier carpeta de tu estudio.</p>
+              </div>
+
+              <div class="flex flex-wrap gap-2 pt-2">
+                <button id="pwa-install-btn" onclick="triggerPWAInstall()" class="px-4 py-2.5 bg-navy-900 hover:bg-navy-850 text-white rounded-xl text-xs font-semibold flex items-center gap-2">
+                  <i data-lucide="download" class="w-4 h-4 text-amber-400"></i> Instalar App Ahora
+                </button>
+                <button onclick="downloadStandaloneHTML()" class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-xs font-semibold flex items-center gap-2">
+                  <i data-lucide="file-code" class="w-4 h-4 text-slate-600"></i> Descargar App Portable (.html)
+                </button>
+              </div>
+            </div>
+
+            <!-- Backup & Sync Card -->
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-6 space-y-4">
+              <div class="w-12 h-12 rounded-2xl bg-amber-500/15 text-amber-600 flex items-center justify-center">
+                <i data-lucide="database-backup" class="w-6 h-6"></i>
+              </div>
+              <div>
+                <h3 class="font-display font-bold text-lg text-slate-900">Actualización Constante y Copias de Seguridad</h3>
+                <p class="text-xs text-slate-500 mt-1 leading-relaxed">
+                  Exporta toda la base de datos de expedientes, actuaciones y escritos pendientes en un archivo <strong>.JSON</strong> para compartirlo con los socios o procuradores del estudio, o restaurar información en otro equipo.
+                </p>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+                <button onclick="exportDatabaseJSON()" class="p-4 rounded-xl border border-slate-200 hover:border-amber-500 bg-slate-50 hover:bg-amber-50/40 text-left transition-all group">
+                  <i data-lucide="upload-cloud" class="w-5 h-5 text-amber-600 mb-2"></i>
+                  <p class="font-bold text-xs text-slate-900">Exportar Respaldo (.JSON)</p>
+                  <p class="text-[11px] text-slate-500 mt-0.5">Guarda todos tus expedientes y plazos</p>
+                </button>
+
+                <label class="p-4 rounded-xl border border-slate-200 hover:border-navy-900 bg-slate-50 hover:bg-slate-100 text-left transition-all cursor-pointer">
+                  <i data-lucide="download-cloud" class="w-5 h-5 text-navy-900 mb-2"></i>
+                  <p class="font-bold text-xs text-slate-900">Importar / Actualizar (.JSON)</p>
+                  <p class="text-[11px] text-slate-500 mt-0.5">Carga datos de otro abogado o respaldo</p>
+                  <input type="file" accept=".json" onchange="importDatabaseJSON(event)" class="hidden" />
+                </label>
+              </div>
+
+              <div class="pt-4 border-t border-slate-100 flex items-center justify-between">
+                <span class="text-xs text-slate-500">¿Deseas reiniciar con datos demo o limpiar todo?</span>
+                <div class="flex gap-2">
+                  <button onclick="resetDemoData()" class="px-3 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 bg-slate-100 rounded-lg">Restaurar Demo</button>
+                  <button onclick="clearAllData()" class="px-3 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50 rounded-lg">Vaciar Todo</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- ==================== MODAL: NUEVO / EDITAR EXPEDIENTE ==================== -->
+  <div id="modal-case" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden my-8">
+      <div class="px-6 py-4 bg-navy-900 text-white flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <i data-lucide="folder-plus" class="w-5 h-5 text-amber-400"></i>
+          <h3 id="modal-case-title" class="font-display font-bold text-base">Nuevo Expediente Judicial / Carpeta</h3>
+        </div>
+        <button onclick="closeModal('modal-case')" class="text-slate-400 hover:text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="form-case" onsubmit="saveCase(event)" class="p-6 space-y-4 text-xs">
+        <input type="hidden" id="case-id" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">N° de Expediente (Formato CEJ / Fiscal) *</label>
+            <input type="text" id="case-number" required placeholder="Ej. 01452-2025-0-0401-JR-CI-02" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-amber-500 font-mono" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Materia / Especialidad *</label>
+            <select id="case-matter" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-amber-500 font-medium">
+              <option value="Civil">Civil</option>
+              <option value="Penal">Penal (NCPP)</option>
+              <option value="Laboral">Laboral (NLPT)</option>
+              <option value="Administrativo">Administrativo (TUO LPAG)</option>
+              <option value="Constitucional">Constitucional</option>
+              <option value="Familia">Familia</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Cliente / Patrocinado *</label>
+            <input type="text" id="case-client" required placeholder="Nombre completo o Razón Social" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-amber-500" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Contraparte / Demandado / Agraviado</label>
+            <input type="text" id="case-opposing" placeholder="Nombre de la contraparte" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-amber-500" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Órgano Jurisdiccional / Fiscalía *</label>
+            <input type="text" id="case-court" required placeholder="Ej. 2° Juzgado Civil de Arequipa" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-amber-500" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Pretensión / Delito / Sumilla</label>
+            <input type="text" id="case-subject" placeholder="Ej. Obligación de Dar Suma de Dinero" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-amber-500" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Abogado Responsable</label>
+            <input type="text" id="case-lawyer" placeholder="Dr. / Dra." class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-amber-500" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Especialista Legal / Fiscal</label>
+            <input type="text" id="case-clerk" placeholder="Nombre especialista" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-amber-500" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Prioridad / Semáforo</label>
+            <select id="case-manual-urgency" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-amber-500 font-medium">
+              <option value="auto">Automática (Según plazos)</option>
+              <option value="critical">🔴 Crítico (Manual)</option>
+              <option value="urgent">🟠 Urgente (Manual)</option>
+              <option value="upcoming">🟡 Próximo (Manual)</option>
+              <option value="normal">🟢 En Plazo (Manual)</option>
+              <option value="archived">⚪ Archivado / Suspendido</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Ruta de Carpeta Física / Enlace Google Drive / OneDrive</label>
+          <input type="text" id="case-folder-link" placeholder="Ej. C:\Estudio\Carpetas\2025\Cliente_X o https://drive.google.com/..." class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-amber-500" />
+        </div>
+
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Estrategia Legal / Notas de Carpeta</label>
+          <textarea id="case-notes" rows="2" placeholder="Observaciones clave del caso, estado de medidas cautelares, etc." class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-amber-500"></textarea>
+        </div>
+
+        <div class="pt-3 border-t border-slate-100 flex justify-end gap-2">
+          <button type="button" onclick="closeModal('modal-case')" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold">Cancelar</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-navy-950 font-bold shadow">Guardar Expediente</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: DETALLE DE CARPETA DIGITAL ==================== -->
+  <div id="modal-case-detail" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-3xl w-full shadow-2xl border border-slate-200 overflow-hidden my-8">
+      <div class="px-6 py-4 bg-navy-900 text-white flex items-center justify-between">
+        <div>
+          <span id="detail-case-matter" class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-500 text-navy-950">CIVIL</span>
+          <h3 id="detail-case-number" class="font-display font-bold text-base mt-1 font-mono">00000-2025-0-0401-JR-CI-01</h3>
+        </div>
+        <button onclick="closeModal('modal-case-detail')" class="text-slate-400 hover:text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-6 space-y-5 text-xs max-h-[80vh] overflow-y-auto">
+        <!-- Info Summary -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200/80">
+          <div>
+            <p class="text-slate-400">Cliente / Patrocinado</p>
+            <p id="detail-case-client" class="font-bold text-slate-900 text-sm mt-0.5">--</p>
+          </div>
+          <div>
+            <p class="text-slate-400">Contraparte</p>
+            <p id="detail-case-opposing" class="font-semibold text-slate-700 mt-0.5">--</p>
+          </div>
+          <div>
+            <p class="text-slate-400">Juzgado / Fiscalía</p>
+            <p id="detail-case-court" class="font-semibold text-slate-800 mt-0.5">--</p>
+          </div>
+          <div>
+            <p class="text-slate-400">Pretensión / Materia</p>
+            <p id="detail-case-subject" class="font-semibold text-slate-800 mt-0.5">--</p>
+          </div>
+          <div class="sm:col-span-2 flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200">
+            <div>
+              <span class="text-slate-400">Archivo / Ruta Digital: </span>
+              <span id="detail-case-link" class="font-mono text-blue-600 break-all">--</span>
+            </div>
+            <button onclick="copyFolderLink()" class="px-2.5 py-1 bg-white border border-slate-200 hover:bg-slate-100 rounded-lg text-[11px] font-semibold flex items-center gap-1">
+              <i data-lucide="copy" class="w-3 h-3"></i> Copiar Ruta
+            </button>
+          </div>
+        </div>
+
+        <!-- Escritos y Plazos de este Expediente -->
+        <div>
+          <div class="flex items-center justify-between mb-2.5">
+            <h4 class="font-display font-bold text-sm text-slate-900">Escritos Pendientes y Plazos del Expediente</h4>
+            <button id="detail-add-task-btn" class="px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-navy-950 font-bold rounded-lg text-[11px] flex items-center gap-1">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i> Agendar Escrito
+            </button>
+          </div>
+          <div id="detail-tasks-list" class="space-y-2">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- Bitácora de Actuaciones / Resoluciones -->
+        <div>
+          <h4 class="font-display font-bold text-sm text-slate-900 mb-2">Bitácora de Actuaciones y Resoluciones</h4>
+          <form onsubmit="addCaseLog(event)" class="flex gap-2 mb-3">
+            <input type="text" id="new-log-text" required placeholder="Ej. Res. N° 05 admite apelación y concede traslado..." class="flex-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-amber-500" />
+            <button type="submit" class="px-3.5 py-2 bg-navy-900 text-white font-semibold rounded-xl hover:bg-navy-850">Registrar</button>
+          </form>
+          <div id="detail-logs-list" class="space-y-2 max-h-48 overflow-y-auto pr-1">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: NUEVO ESCRITO / TAREA / PLAZO ==================== -->
+  <div id="modal-task" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden my-8">
+      <div class="px-6 py-4 bg-navy-900 text-white flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i data-lucide="file-signature" class="w-5 h-5 text-amber-400"></i>
+          <h3 class="font-display font-bold text-base">Agendar Escrito / Tarea Procesal</h3>
+        </div>
+        <button onclick="closeModal('modal-task')" class="text-slate-400 hover:text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="form-task" onsubmit="saveTask(event)" class="p-6 space-y-4 text-xs">
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Expediente Vinculado *</label>
+          <select id="task-case-id" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-amber-500 font-medium">
+            <!-- Populated by JS -->
+          </select>
+        </div>
+
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Título del Escrito o Diligencia *</label>
+          <input type="text" id="task-title" required placeholder="Ej. Recurso de Apelación contra Res. N° 08" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-amber-500" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Fecha de Vencimiento (Último día) *</label>
+            <input type="date" id="task-due-date" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-amber-500" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Estado del Escrito</label>
+            <select id="task-status" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-amber-500 font-medium">
+              <option value="pendiente">Pendiente</option>
+              <option value="redaccion">En Redacción</option>
+              <option value="revision">Revisión Socio</option>
+              <option value="presentado">Presentado (SINOE / Mesa Partes)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Base Legal / Norma Aplicable</label>
+            <input type="text" id="task-legal-basis" placeholder="Ej. Art. 373 CPC (5 días hábiles)" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-amber-500" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Asignado a</label>
+            <input type="text" id="task-assignee" placeholder="Nombre del abogado/asistente" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-amber-500" />
+          </div>
+        </div>
+
+        <div class="pt-3 border-t border-slate-100 flex justify-end gap-2">
+          <button type="button" onclick="closeModal('modal-task')" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold">Cancelar</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-navy-950 font-bold shadow">Guardar en Agenda</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: INSTALACIÓN PWA ==================== -->
+  <div id="modal-install" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="px-6 py-4 bg-navy-900 text-white flex items-center justify-between">
+        <h3 class="font-display font-bold text-base flex items-center gap-2">
+          <i data-lucide="download" class="w-5 h-5 text-amber-400"></i> Instalar LexPeru Cloud
+        </h3>
+        <button onclick="closeModal('modal-install')" class="text-slate-400 hover:text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-6 space-y-4 text-xs text-slate-600">
+        <p>Convierte esta herramienta en una aplicación de escritorio o móvil para abrirla todos los días con un solo clic y sin depender de conexión a internet:</p>
+        <div class="p-3.5 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
+          <p><strong class="text-slate-900">• Google Chrome / Microsoft Edge:</strong> Haz clic en el botón inferior o busca el ícono <span class="font-mono bg-slate-200 px-1 rounded">⊕</span> en la barra superior derecha del navegador.</p>
+          <p><strong class="text-slate-900">• Uso Portable en Estudio:</strong> También puedes descargar el archivo <span class="font-semibold">LexPeru_App.html</span> y guardarlo en el escritorio de cada abogado.</p>
+        </div>
+        <div class="flex flex-col sm:flex-row gap-2 pt-2">
+          <button onclick="triggerPWAInstall()" class="flex-1 py-2.5 px-4 bg-amber-500 hover:bg-amber-600 text-navy-950 font-bold rounded-xl text-center">Instalar en Navegador</button>
+          <button onclick="downloadStandaloneHTML()" class="flex-1 py-2.5 px-4 bg-navy-900 hover:bg-navy-850 text-white font-semibold rounded-xl text-center">Descargar Archivo HTML</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== JAVASCRIPT APPLICATION LOGIC ==================== -->
+  <script>
+    // =========================================================================
+    // 1. FERIADOS NACIONALES DEL PERÚ (NORMATIVA VIGENTE 2025 - 2027)
+    // =========================================================================
+    const PERUVIAN_HOLIDAYS = [
+      // Feriados Fijos Nacionales (MM-DD) + Descripción
+      { md: '01-01', name: 'Año Nuevo' },
+      { md: '05-01', name: 'Día del Trabajo' },
+      { md: '06-07', name: 'Batalla de Arica y Día de la Bandera (Ley 31788)' },
+      { md: '06-29', name: 'San Pedro y San Pablo' },
+      { md: '07-23', name: 'Día de la Fuerza Aérea del Perú (Ley 31822)' },
+      { md: '07-28', name: 'Fiestas Patrias - Independencia' },
+      { md: '07-29', name: 'Fiestas Patrias - Gran Parada Militar' },
+      { md: '08-06', name: 'Batalla de Junín (Ley 31530)' },
+      { md: '08-30', name: 'Santa Rosa de Lima' },
+      { md: '10-08', name: 'Combate de Angamos' },
+      { md: '11-01', name: 'Día de Todos los Santos' },
+      { md: '12-08', name: 'Inmaculada Concepción' },
+      { md: '12-09', name: 'Batalla de Ayacucho (Ley 31381)' },
+      { md: '12-25', name: 'Navidad' },
+      // Feriados Móviles (Jueves y Viernes Santo 2025-2027)
+      { full: '2025-04-17', name: 'Jueves Santo' },
+      { full: '2025-04-18', name: 'Viernes Santo' },
+      { full: '2026-04-02', name: 'Jueves Santo' },
+      { full: '2026-04-03', name: 'Viernes Santo' },
+      { full: '2027-03-25', name: 'Jueves Santo' },
+      { full: '2027-03-26', name: 'Viernes Santo' }
+    ];
+
+    function formatDateISO(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function parseLocalDate(isoStr) {
+      const [y, m, d] = isoStr.split('-').map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    function isPeruvianHoliday(dateObj) {
+      const iso = formatDateISO(dateObj);
+      const md = iso.slice(5);
+      return PERUVIAN_HOLIDAYS.find(h => h.full === iso || h.md === md) || null;
+    }
+
+    function isBusinessDay(dateObj) {
+      const day = dateObj.getDay();
+      if (day === 0 || day === 6) return false; // Domingo (0) o Sábado (6)
+      if (isPeruvianHoliday(dateObj)) return false;
+      return true;
+    }
+
+    function addBusinessDays(startDateObj, numDays) {
+      let current = new Date(startDateObj.getFullYear(), startDateObj.getMonth(), startDateObj.getDate());
+      let added = 0;
+      const skippedHolidays = [];
+      let totalSkippedNonWorking = 0;
+
+      while (added < numDays) {
+        current.setDate(current.getDate() + 1);
+        const holiday = isPeruvianHoliday(current);
+        if (current.getDay() === 0 || current.getDay() === 6) {
+          totalSkippedNonWorking++;
+        } else if (holiday) {
+          totalSkippedNonWorking++;
+          skippedHolidays.push(`${formatDateDisplay(current)} (${holiday.name})`);
+        } else {
+          added++;
+        }
+      }
+      return { endDate: current, skippedHolidays, totalSkippedNonWorking };
+    }
+
+    function countBusinessDaysBetween(fromDateObj, toDateObj) {
+      const start = new Date(fromDateObj.getFullYear(), fromDateObj.getMonth(), fromDateObj.getDate());
+      const end = new Date(toDateObj.getFullYear(), toDateObj.getMonth(), toDateObj.getDate());
+      if (end.getTime() === start.getTime()) return 0;
+
+      let count = 0;
+      let step = end > start ? 1 : -1;
+      let cursor = new Date(start);
+
+      while (cursor.getTime() !== end.getTime()) {
+        cursor.setDate(cursor.getDate() + step);
+        if (isBusinessDay(cursor)) {
+          count += step;
+        }
+      }
+      return count;
+    }
+
+    function formatDateDisplay(dateObj) {
+      return dateObj.toLocaleDateString('es-PE', { day: '2-digit', month: '2-digit', year: 'numeric' });
+    }
+
+    // =========================================================================
+    // 2. ESTADO DE LA APLICACIÓN & PERSISTENCIA LOCALSTORAGE
+    // =========================================================================
+    const STORAGE_KEY = 'lexperu_legal_db_v1';
+
+    function generateDefaultData() {
+      const today = new Date();
+      const plusDays = (n) => {
+        const d = new Date(today);
+        d.setDate(d.getDate() + n);
+        return formatDateISO(d);
+      };
+
+      return {
+        cases: [
+          {
+            id: 'case-1',
+            number: '01845-2025-0-0401-JR-CI-03',
+            matter: 'Civil',
+            client: 'Inversiones Sur Andino S.A.C.',
+            opposing: 'Constructora El Misti E.I.R.L.',
+            court: '3° Juzgado Civil de Arequipa',
+            subject: 'Resolución de Contrato e Indemnización',
+            lawyer: 'Dr. Carlos Mendoza',
+            clerk: 'Esp. María Quispe',
+            manualUrgency: 'auto',
+            folderLink: 'C:\\EstudioJuridico\\2025\\Civil\\01845-2025_SurAndino',
+            notes: 'Medida cautelar de no innovar concedida. Pendiente apelar auto que observa pericia.',
+            logs: [
+              { date: plusDays(-5), text: 'Notificación electrónica SINOE de Res. N° 14 que declara improcedente observación pericial.' },
+              { date: plusDays(-18), text: 'Audiencia de pruebas realizada con asistencia de perito judicial.' }
+            ]
+          },
+          {
+            id: 'case-2',
+            number: '04120-2024-45-1826-JR-PE-02',
+            matter: 'Penal',
+            client: 'Jorge Luis Mamani Condori',
+            opposing: 'Ministerio Público - 2° Fiscalía Provincial Penal',
+            court: '2° Juzgado de Investigación Preparatoria',
+            subject: 'Defraudación Tributaria / Control de Acusación',
+            lawyer: 'Dra. Valeria Paredes',
+            clerk: 'Esp. Luis Huamán',
+            manualUrgency: 'auto',
+            folderLink: 'https://drive.google.com/drive/folders/exp-penal-4120',
+            notes: 'Preparar excepción de improcedencia de acción y ofrecimiento de medios probatorios.',
+            logs: [
+              { date: plusDays(-2), text: 'Ingreso de requerimiento acusatorio fiscal vía SINOE.' }
+            ]
+          },
+          {
+            id: 'case-3',
+            number: '00982-2025-0-0401-JR-LA-01',
+            matter: 'Laboral',
+            client: 'Ana Sofía Delgado Ríos',
+            opposing: 'Minera Cerro Verde S.A.A.',
+            court: '1° Juzgado de Trabajo de Arequipa',
+            subject: 'Desnaturalización de Contratos y Reposición (NLPT)',
+            lawyer: 'Dr. Carlos Mendoza',
+            clerk: 'Esp. Rosa Ticona',
+            manualUrgency: 'auto',
+            folderLink: 'C:\\EstudioJuridico\\2025\\Laboral\\00982-2025_Delgado',
+            notes: 'Sentencia fundada en primera instancia. Esperando apelación de la demandada.',
+            logs: [
+              { date: plusDays(-10), text: 'Sentencia N° 42-2025 declara fundada la demanda de reposición.' }
+            ]
+          },
+          {
+            id: 'case-4',
+            number: 'EXP-2025-00491-SUNAFIL',
+            matter: 'Administrativo',
+            client: 'Transportes Rápido del Sur S.R.L.',
+            opposing: 'Intendencia Regional de SUNAFIL',
+            court: 'Tribunal de Fiscalización Laboral',
+            subject: 'Recurso de Revisión contra Resolución de Multa',
+            lawyer: 'Dra. Valeria Paredes',
+            clerk: 'Mesa de Partes Virtual SUNAFIL',
+            manualUrgency: 'auto',
+            folderLink: 'C:\\EstudioJuridico\\2025\\Admin\\SUNAFIL_00491',
+            notes: 'Sustentar vulneración al principio de tipicidad y non bis in idem.',
+            logs: [
+              { date: plusDays(-4), text: 'Notificación de Resolución de Intendencia confirmando sanción.' }
+            ]
+          }
+        ],
+        tasks: [
+          {
+            id: 'task-1',
+            caseId: 'case-1',
+            title: 'Recurso de Apelación contra Res. N° 14 (Sin efecto suspensivo)',
+            dueDate: plusDays(0),
+            status: 'revision',
+            legalBasis: 'Art. 376 CPC (3 días hábiles)',
+            assignee: 'Dr. Carlos Mendoza'
+          },
+          {
+            id: 'task-2',
+            caseId: 'case-2',
+            title: 'Escrito de Absolución de Acusación Fiscal y Excepción',
+            dueDate: plusDays(2),
+            status: 'redaccion',
+            legalBasis: 'Art. 350 NCPP (10 días hábiles)',
+            assignee: 'Dra. Valeria Paredes'
+          },
+          {
+            id: 'task-3',
+            caseId: 'case-4',
+            title: 'Recurso Administrativo de Apelación / Revisión',
+            dueDate: plusDays(6),
+            status: 'pendiente',
+            legalBasis: 'Art. 218 TUO Ley 27444 (15 días hábiles)',
+            assignee: 'Dra. Valeria Paredes'
+          },
+          {
+            id: 'task-4',
+            caseId: 'case-3',
+            title: 'Solicitud de Ejecución Anticipada de Sentencia',
+            dueDate: plusDays(12),
+            status: 'pendiente',
+            legalBasis: 'Art. 38 NLPT',
+            assignee: 'Dr. Carlos Mendoza'
+          }
+        ]
+      };
+    }
+
+    let appState = loadDatabase();
+    let currentTab = 'dashboard';
+    let currentTaskView = 'board';
+    let activeDetailCaseId = null;
+    let lastCalculatedResult = null;
+    let deferredInstallPrompt = null;
+
+    function loadDatabase() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.cases) && Array.isArray(parsed.tasks)) {
+            return parsed;
+          }
+        }
+      } catch (e) {
+        console.error('Error leyendo localStorage:', e);
+      }
+      const initial = generateDefaultData();
+      saveDatabase(initial);
+      return initial;
+    }
+
+    function saveDatabase(data = appState) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      } catch (e) {
+        showToast('Error al guardar en almacenamiento local.', 'error');
+      }
+    }
+
+    // =========================================================================
+    // 3. MOTOR DE SEMÁFORO Y URGENCIA POR PLAZOS
+    // =========================================================================
+    function getTaskUrgencyInfo(task) {
+      if (task.status === 'presentado') {
+        return {
+          level: 'completed',
+          label: 'Presentado',
+          daysLeft: 999,
+          badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+          dotClass: 'bg-emerald-500',
+          borderClass: 'border-l-4 border-l-emerald-500'
+        };
+      }
+
+      const today = new Date();
+      const due = parseLocalDate(task.dueDate);
+      const businessDays = countBusinessDaysBetween(today, due);
+
+      if (businessDays < 0) {
+        return {
+          level: 'critical',
+          label: `Vencido hace ${Math.abs(businessDays)} d. háb.`,
+          daysLeft: businessDays,
+          badgeClass: 'bg-red-100 text-red-800 border-red-300 animate-pulse-subtle',
+          dotClass: 'bg-red-600',
+          borderClass: 'border-l-4 border-l-red-600'
+        };
+      }
+      if (businessDays === 0) {
+        return {
+          level: 'critical',
+          label: 'VENCE HOY',
+          daysLeft: 0,
+          badgeClass: 'bg-red-100 text-red-700 border-red-300 animate-pulse-subtle',
+          dotClass: 'bg-red-600',
+          borderClass: 'border-l-4 border-l-red-600'
+        };
+      }
+      if (businessDays <= 3) {
+        return {
+          level: 'urgent',
+          label: `En ${businessDays} día${businessDays > 1 ? 's' : ''} háb.`,
+          daysLeft: businessDays,
+          badgeClass: 'bg-orange-100 text-orange-800 border-orange-300',
+          dotClass: 'bg-orange-500',
+          borderClass: 'border-l-4 border-l-orange-500'
+        };
+      }
+      if (businessDays <= 7) {
+        return {
+          level: 'upcoming',
+          label: `En ${businessDays} días háb.`,
+          daysLeft: businessDays,
+          badgeClass: 'bg-amber-100 text-amber-800 border-amber-300',
+          dotClass: 'bg-amber-400',
+          borderClass: 'border-l-4 border-l-amber-400'
+        };
+      }
+      return {
+        level: 'normal',
+        label: `En ${businessDays} días háb.`,
+        daysLeft: businessDays,
+        badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        dotClass: 'bg-emerald-500',
+        borderClass: 'border-l-4 border-l-emerald-500'
+      };
+    }
+
+    function getCaseUrgency(caseItem) {
+      if (caseItem.manualUrgency && caseItem.manualUrgency !== 'auto') {
+        const map = {
+          critical: { level: 'critical', label: 'Crítico', badgeClass: 'bg-red-100 text-red-700 border-red-200', dotClass: 'bg-red-500' },
+          urgent: { level: 'urgent', label: 'Urgente', badgeClass: 'bg-orange-100 text-orange-700 border-orange-200', dotClass: 'bg-orange-500' },
+          upcoming: { level: 'upcoming', label: 'Próximo', badgeClass: 'bg-amber-100 text-amber-700 border-amber-200', dotClass: 'bg-amber-400' },
+          normal: { level: 'normal', label: 'En Plazo', badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200', dotClass: 'bg-emerald-500' },
+          archived: { level: 'archived', label: 'Archivado', badgeClass: 'bg-slate-100 text-slate-600 border-slate-200', dotClass: 'bg-slate-400' }
+        };
+        return map[caseItem.manualUrgency] || map.normal;
+      }
+
+      const caseTasks = appState.tasks.filter(t => t.caseId === caseItem.id && t.status !== 'presentado');
+      if (caseTasks.length === 0) {
+        return { level: 'normal', label: 'Sin plazos urgentes', badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200', dotClass: 'bg-emerald-500' };
+      }
+
+      const rank = { critical: 4, urgent: 3, upcoming: 2, normal: 1 };
+      let highest = { level: 'normal', label: 'En Plazo', badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200', dotClass: 'bg-emerald-500' };
+
+      caseTasks.forEach(t => {
+        const u = getTaskUrgencyInfo(t);
+        if ((rank[u.level] || 0) > (rank[highest.level] || 0)) {
+          highest = u;
+        }
+      });
+      return highest;
+    }
+
+    // =========================================================================
+    // 4. NAVEGACIÓN Y RENDERIZADO PRINCIPAL
+    // =========================================================================
+    function switchTab(tabName) {
+      currentTab = tabName;
+      const tabs = ['dashboard', 'cases', 'tasks', 'calculator', 'backup'];
+      tabs.forEach(t => {
+        const el = document.getElementById(`tab-${t}`);
+        if (el) el.classList.toggle('hidden', t !== tabName);
+      });
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const isTarget = btn.getAttribute('data-tab') === tabName;
+        btn.className = isTarget
+          ? 'nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors bg-slate-800/90 text-white'
+          : 'nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-white hover:bg-slate-800/50 transition-colors';
+      });
+
+      const titles = {
+        dashboard: ['Panel Ejecutivo del Estudio', 'Control de plazos procesales peruanos, vencimientos SINOE y carga procesal'],
+        cases: ['Expedientes y Carpetas Digitales', 'Gestión integral de procesos judiciales, fiscales y administrativos'],
+        tasks: ['Agenda de Escritos y Tareas', 'Flujo de redacción, revisión de socios y presentación en Mesa de Partes / SINOE'],
+        calculator: ['Calculadora Oficial de Plazos (Perú)', 'Cómputo exacto de días hábiles excluyendo feriados nacionales y regla SINOE'],
+        backup: ['Instalación y Respaldo de Datos', 'Uso diario offline y exportación/importación para trabajo en equipo']
+      };
+
+      document.getElementById('page-title').textContent = titles[tabName][0];
+      document.getElementById('page-subtitle').textContent = titles[tabName][1];
+
+      // Close mobile sidebar if open
+      document.getElementById('sidebar').classList.add('-translate-x-full');
+      document.getElementById('sidebar-backdrop').classList.add('hidden');
+
+      refreshAllViews();
+    }
+
+    function toggleMobileSidebar() {
+      const sb = document.getElementById('sidebar');
+      const bd = document.getElementById('sidebar-backdrop');
+      sb.classList.toggle('-translate-x-full');
+      bd.classList.toggle('hidden');
+    }
+
+    function handleGlobalSearch(query) {
+      if (currentTab !== 'cases') {
+        switchTab('cases');
+      }
+      document.getElementById('filter-case-search').value = query;
+      renderCases();
+    }
+
+    function refreshAllViews() {
+      updateSidebarBadges();
+      renderDashboard();
+      renderCases();
+      renderTasks();
+      lucide.createIcons();
+    }
+
+    function updateSidebarBadges() {
+      const pendingTasks = appState.tasks.filter(t => t.status !== 'presentado');
+      const criticalCount = pendingTasks.filter(t => getTaskUrgencyInfo(t).level === 'critical').length;
+
+      document.getElementById('nav-badge-cases').textContent = appState.cases.length;
+      document.getElementById('nav-badge-tasks').textContent = pendingTasks.length;
+
+      const critBadge = document.getElementById('nav-badge-critical');
+      if (criticalCount > 0) {
+        critBadge.textContent = criticalCount;
+        critBadge.classList.remove('hidden');
+      } else {
+        critBadge.classList.add('hidden');
+      }
+    }
+
+    // =========================================================================
+    // 5. RENDERIZADO: DASHBOARD EJECUTIVO
+    // =========================================================================
+    function renderDashboard() {
+      const today = new Date();
+      document.getElementById('current-date-label').textContent = today.toLocaleDateString('es-PE', {
+        weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+      });
+
+      const pendingTasks = appState.tasks.filter(t => t.status !== 'presentado');
+      let critical = 0;
+      let urgent = 0;
+
+      pendingTasks.forEach(t => {
+        const u = getTaskUrgencyInfo(t);
+        if (u.level === 'critical') critical++;
+        if (u.level === 'urgent') urgent++;
+      });
+
+      const activeCases = appState.cases.filter(c => c.manualUrgency !== 'archived').length;
+
+      document.getElementById('kpi-critical').textContent = critical;
+      document.getElementById('kpi-urgent').textContent = urgent;
+      document.getElementById('kpi-active-cases').textContent = activeCases;
+      document.getElementById('kpi-pending-tasks').textContent = pendingTasks.length;
+
+      // Render Priority Deadlines
+      const sortedTasks = [...pendingTasks].sort((a, b) => parseLocalDate(a.dueDate) - parseLocalDate(b.dueDate));
+      const listContainer = document.getElementById('dashboard-deadlines-list');
+
+      if (sortedTasks.length === 0) {
+        listContainer.innerHTML = `
+          <div class="p-8 text-center text-slate-400 text-xs">
+            <i data-lucide="check-circle-2" class="w-8 h-8 mx-auto mb-2 text-emerald-500"></i>
+            No tienes escritos pendientes por vencer. ¡Todo al día!
+          </div>`;
+      } else {
+        listContainer.innerHTML = sortedTasks.slice(0, 6).map(task => {
+          const c = appState.cases.find(item => item.id === task.caseId) || { number: 'Sin Exp.', client: 'General', court: '' };
+          const urg = getTaskUrgencyInfo(task);
+          return `
+            <div class="p-4 hover:bg-slate-50/90 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${urg.borderClass}">
+              <div class="space-y-1 min-w-0">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="px-2 py-0.5 text-[10px] font-bold rounded-full border ${urg.badgeClass}">${urg.label}</span>
+                  <span class="text-[11px] font-mono font-semibold text-slate-500">${c.number}</span>
+                </div>
+                <p class="font-semibold text-sm text-slate-900 truncate">${task.title}</p>
+                <p class="text-xs text-slate-500 truncate">${c.client} • <span class="text-slate-400">${task.legalBasis || 'Plazo procesal'}</span></p>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <div class="text-right mr-2">
+                  <span class="text-[11px] text-slate-400 block">Vence</span>
+                  <span class="text-xs font-bold text-slate-800">${formatDateDisplay(parseLocalDate(task.dueDate))}</span>
+                </div>
+                <button onclick="markTaskPresented('${task.id}')" title="Marcar como Presentado en SINOE" class="px-3 py-1.5 bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white border border-emerald-200 rounded-lg text-xs font-semibold transition-colors">
+                  Presentar
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // Render Matter Distribution
+      const matters = ['Civil', 'Penal', 'Laboral', 'Administrativo', 'Constitucional', 'Familia'];
+      const totalCases = appState.cases.length || 1;
+      const matterHtml = matters.map(m => {
+        const count = appState.cases.filter(c => c.matter === m).length;
+        const pct = Math.round((count / totalCases) * 100);
+        return `
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="font-medium text-slate-700">${m}</span>
+              <span class="text-slate-500 font-semibold">${count} exp. (${pct}%)</span>
+            </div>
+            <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+              <div class="h-full bg-navy-900 rounded-full" style="width: ${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+      document.getElementById('matter-distribution').innerHTML = matterHtml;
+
+      // Render Upcoming Peruvian Holidays
+      const upcomingHolidays = [];
+      let cursor = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+      for (let i = 0; i < 180 && upcomingHolidays.length < 4; i++) {
+        cursor.setDate(cursor.getDate() + 1);
+        const h = isPeruvianHoliday(cursor);
+        if (h) {
+          upcomingHolidays.push({ date: formatDateDisplay(cursor), name: h.name });
+        }
+      }
+      document.getElementById('upcoming-holidays-list').innerHTML = upcomingHolidays.map(h => `
+        <div class="flex items-center justify-between py-1.5 border-b border-slate-100 last:border-0">
+          <span class="text-slate-700 font-medium truncate pr-2">${h.name}</span>
+          <span class="font-mono text-[11px] font-bold text-red-600 bg-red-50 px-2 py-0.5 rounded shrink-0">${h.date}</span>
+        </div>
+      `).join('');
+    }
+
+    // =========================================================================
+    // 6. RENDERIZADO Y CRUD DE EXPEDIENTES (CARPETAS)
+    // =========================================================================
+    function renderCases() {
+      const search = (document.getElementById('filter-case-search')?.value || '').toLowerCase();
+      const matterFilter = document.getElementById('filter-case-matter')?.value || 'ALL';
+      const urgencyFilter = document.getElementById('filter-case-urgency')?.value || 'ALL';
+
+      const filtered = appState.cases.filter(c => {
+        const matchesText =
+          c.number.toLowerCase().includes(search) ||
+          c.client.toLowerCase().includes(search) ||
+          (c.opposing || '').toLowerCase().includes(search) ||
+          (c.court || '').toLowerCase().includes(search) ||
+          (c.subject || '').toLowerCase().includes(search);
+
+        const matchesMatter = matterFilter === 'ALL' || c.matter === matterFilter;
+        const urg = getCaseUrgency(c);
+        const matchesUrg = urgencyFilter === 'ALL' || urg.level === urgencyFilter;
+
+        return matchesText && matchesMatter && matchesUrg;
+      });
+
+      const grid = document.getElementById('cases-grid');
+      if (filtered.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full bg-white rounded-2xl border border-slate-200 p-12 text-center">
+            <i data-lucide="folder-search" class="w-10 h-10 text-slate-300 mx-auto mb-3"></i>
+            <h4 class="font-display font-bold text-slate-800">No se encontraron expedientes</h4>
+            <p class="text-xs text-slate-500 mt-1">Ajusta los filtros de búsqueda o registra una nueva carpeta judicial.</p>
+          </div>`;
+        lucide.createIcons();
+        return;
+      }
+
+      grid.innerHTML = filtered.map(c => {
+        const urg = getCaseUrgency(c);
+        const pendingCount = appState.tasks.filter(t => t.caseId === c.id && t.status !== 'presentado').length;
+
+        return `
+          <div class="bg-white rounded-2xl border border-slate-200/90 hover:border-amber-400 shadow-xs hover:shadow-md transition-all flex flex-col justify-between overflow-hidden">
+            <div class="p-5 space-y-3">
+              <div class="flex items-start justify-between gap-2">
+                <span class="px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-md bg-navy-900 text-amber-400">${c.matter}</span>
+                <span class="px-2.5 py-0.5 text-[11px] font-bold rounded-full border flex items-center gap-1.5 ${urg.badgeClass}">
+                  <span class="w-1.5 h-1.5 rounded-full ${urg.dotClass}"></span> ${urg.label}
+                </span>
+              </div>
+
+              <div>
+                <p class="font-mono font-bold text-xs text-slate-500">${c.number}</p>
+                <h4 class="font-display font-bold text-base text-slate-900 mt-0.5 line-clamp-1">${c.client}</h4>
+                <p class="text-xs text-slate-500 line-clamp-1">vs. ${c.opposing || 'No especificado'}</p>
+              </div>
+
+              <div class="pt-2 border-t border-slate-100 space-y-1 text-xs text-slate-600">
+                <p class="flex items-center gap-1.5 truncate"><i data-lucide="landmark" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i> ${c.court}</p>
+                <p class="flex items-center gap-1.5 truncate"><i data-lucide="file-text" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i> ${c.subject || 'Sin sumilla'}</p>
+                <p class="flex items-center gap-1.5 truncate"><i data-lucide="user-check" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i> ${c.lawyer || 'Sin asignar'}</p>
+              </div>
+            </div>
+
+            <div class="px-5 py-3 bg-slate-50 border-t border-slate-100 flex items-center justify-between">
+              <span class="text-[11px] font-semibold ${pendingCount > 0 ? 'text-amber-700' : 'text-slate-400'}">
+                ${pendingCount} escrito${pendingCount !== 1 ? 's' : ''} pendiente${pendingCount !== 1 ? 's' : ''}
+              </span>
+
+              <div class="flex items-center gap-1">
+                <button onclick="openCaseDetail('${c.id}')" class="px-3 py-1.5 bg-navy-900 hover:bg-navy-850 text-white rounded-lg text-xs font-semibold transition-colors">
+                  Abrir Carpeta
+                </button>
+                <button onclick="openEditCaseModal('${c.id}')" title="Editar expediente" class="p-1.5 text-slate-500 hover:text-slate-900 hover:bg-slate-200 rounded-lg">
+                  <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                </button>
+                <button onclick="deleteCase('${c.id}')" title="Eliminar expediente" class="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      lucide.createIcons();
+    }
+
+    function openNewCaseModal() {
+      document.getElementById('form-case').reset();
+      document.getElementById('case-id').value = '';
+      document.getElementById('modal-case-title').textContent = 'Nuevo Expediente Judicial / Carpeta';
+      openModal('modal-case');
+    }
+
+    function openEditCaseModal(caseId) {
+      const c = appState.cases.find(item => item.id === caseId);
+      if (!c) return;
+      document.getElementById('case-id').value = c.id;
+      document.getElementById('case-number').value = c.number;
+      document.getElementById('case-matter').value = c.matter;
+      document.getElementById('case-client').value = c.client;
+      document.getElementById('case-opposing').value = c.opposing || '';
+      document.getElementById('case-court').value = c.court;
+      document.getElementById('case-subject').value = c.subject || '';
+      document.getElementById('case-lawyer').value = c.lawyer || '';
+      document.getElementById('case-clerk').value = c.clerk || '';
+      document.getElementById('case-manual-urgency').value = c.manualUrgency || 'auto';
+      document.getElementById('case-folder-link').value = c.folderLink || '';
+      document.getElementById('case-notes').value = c.notes || '';
+      document.getElementById('modal-case-title').textContent = 'Editar Carpeta Judicial';
+      openModal('modal-case');
+    }
+
+    function saveCase(e) {
+      e.preventDefault();
+      const id = document.getElementById('case-id').value;
+      const payload = {
+        number: document.getElementById('case-number').value.trim(),
+        matter: document.getElementById('case-matter').value,
+        client: document.getElementById('case-client').value.trim(),
+        opposing: document.getElementById('case-opposing').value.trim(),
+        court: document.getElementById('case-court').value.trim(),
+        subject: document.getElementById('case-subject').value.trim(),
+        lawyer: document.getElementById('case-lawyer').value.trim(),
+        clerk: document.getElementById('case-clerk').value.trim(),
+        manualUrgency: document.getElementById('case-manual-urgency').value,
+        folderLink: document.getElementById('case-folder-link').value.trim(),
+        notes: document.getElementById('case-notes').value.trim(),
+      };
+
+      if (id) {
+        const idx = appState.cases.findIndex(c => c.id === id);
+        if (idx !== -1) {
+          appState.cases[idx] = { ...appState.cases[idx], ...payload };
+          showToast('Expediente actualizado correctamente.', 'success');
+        }
+      } else {
+        appState.cases.unshift({
+          id: 'case-' + Date.now(),
+          ...payload,
+          logs: [{ date: formatDateISO(new Date()), text: 'Apertura de carpeta digital en el estudio.' }]
+        });
+        showToast('Nueva carpeta judicial creada.', 'success');
+      }
+
+      saveDatabase();
+      closeModal('modal-case');
+      refreshAllViews();
+    }
+
+    function deleteCase(caseId) {
+      appState.cases = appState.cases.filter(c => c.id !== caseId);
+      appState.tasks = appState.tasks.filter(t => t.caseId !== caseId);
+      saveDatabase();
+      refreshAllViews();
+      showToast('Expediente y tareas asociadas eliminados.', 'info');
+    }
+
+    function openCaseDetail(caseId) {
+      activeDetailCaseId = caseId;
+      const c = appState.cases.find(item => item.id === caseId);
+      if (!c) return;
+
+      document.getElementById('detail-case-matter').textContent = c.matter;
+      document.getElementById('detail-case-number').textContent = c.number;
+      document.getElementById('detail-case-client').textContent = c.client;
+      document.getElementById('detail-case-opposing').textContent = c.opposing || 'No registrada';
+      document.getElementById('detail-case-court').textContent = `${c.court} (${c.clerk || 'Sin especialista'})`;
+      document.getElementById('detail-case-subject').textContent = c.subject || 'Sin sumilla';
+      document.getElementById('detail-case-link').textContent = c.folderLink || 'No vinculada';
+
+      document.getElementById('detail-add-task-btn').onclick = () => {
+        closeModal('modal-case-detail');
+        openNewTaskModal(c.id);
+      };
+
+      renderCaseDetailSublists(c);
+      openModal('modal-case-detail');
+    }
+
+    function renderCaseDetailSublists(c) {
+      const caseTasks = appState.tasks.filter(t => t.caseId === c.id);
+      const tasksEl = document.getElementById('detail-tasks-list');
+
+      if (caseTasks.length === 0) {
+        tasksEl.innerHTML = `<p class="text-slate-400 italic py-2">No hay escritos agendados en este expediente.</p>`;
+      } else {
+        tasksEl.innerHTML = caseTasks.map(t => {
+          const urg = getTaskUrgencyInfo(t);
+          return `
+            <div class="p-3 rounded-xl border border-slate-200 flex items-center justify-between gap-2 bg-white">
+              <div>
+                <span class="px-2 py-0.5 text-[10px] font-bold rounded-full border ${urg.badgeClass}">${urg.label}</span>
+                <p class="font-bold text-slate-800 mt-1">${t.title}</p>
+                <p class="text-[11px] text-slate-500">Vence: ${formatDateDisplay(parseLocalDate(t.dueDate))} • Estado: <strong class="uppercase">${t.status}</strong></p>
+              </div>
+              ${t.status !== 'presentado' ? `<button onclick="markTaskPresented('${t.id}'); renderCaseDetailSublists(appState.cases.find(x=>x.id==='${c.id}'))" class="px-2.5 py-1.5 bg-emerald-600 text-white rounded-lg font-semibold text-[11px]">Presentar</button>` : ''}
+            </div>
+          `;
+        }).join('');
+      }
+
+      const logsEl = document.getElementById('detail-logs-list');
+      const logs = c.logs || [];
+      logsEl.innerHTML = logs.map(l => `
+        <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200/70 flex items-start gap-2.5">
+          <span class="font-mono text-[11px] font-bold text-amber-700 bg-amber-100/70 px-2 py-0.5 rounded shrink-0">${l.date}</span>
+          <p class="text-slate-700">${l.text}</p>
+        </div>
+      `).join('');
+    }
+
+    function addCaseLog(e) {
+      e.preventDefault();
+      if (!activeDetailCaseId) return;
+      const input = document.getElementById('new-log-text');
+      const text = input.value.trim();
+      if (!text) return;
+
+      const c = appState.cases.find(item => item.id === activeDetailCaseId);
+      if (c) {
+        c.logs = c.logs || [];
+        c.logs.unshift({ date: formatDateISO(new Date()), text });
+        saveDatabase();
+        input.value = '';
+        renderCaseDetailSublists(c);
+        showToast('Actuación registrada en la bitácora.', 'success');
+      }
+    }
+
+    function copyFolderLink() {
+      const text = document.getElementById('detail-case-link').textContent;
+      const temp = document.createElement('textarea');
+      temp.value = text;
+      document.body.appendChild(temp);
+      temp.select();
+      document.execCommand('copy');
+      document.body.removeChild(temp);
+      showToast('Ruta de carpeta copiada al portapapeles.', 'info');
+    }
+
+    // =========================================================================
+    // 7. RENDERIZADO Y CRUD DE ESCRITOS / TAREAS (KANBAN + LISTA)
+    // =========================================================================
+    function setTaskView(view) {
+      currentTaskView = view;
+      document.getElementById('tasks-board-view').classList.toggle('hidden', view !== 'board');
+      document.getElementById('tasks-list-view').classList.toggle('hidden', view !== 'list');
+
+      document.getElementById('btn-view-board').className = view === 'board'
+        ? 'px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-navy-900 text-white flex items-center gap-1.5'
+        : 'px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 flex items-center gap-1.5';
+
+      document.getElementById('btn-view-list').className = view === 'list'
+        ? 'px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-navy-900 text-white flex items-center gap-1.5'
+        : 'px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 flex items-center gap-1.5';
+    }
+
+    function renderTasks() {
+      const statuses = ['pendiente', 'redaccion', 'revision', 'presentado'];
+      const sorted = [...appState.tasks].sort((a, b) => parseLocalDate(a.dueDate) - parseLocalDate(b.dueDate));
+
+      statuses.forEach(st => {
+        const colTasks = sorted.filter(t => t.status === st);
+        document.getElementById(`col-count-${st}`).textContent = colTasks.length;
+
+        const colEl = document.getElementById(`kanban-${st}`);
+        colEl.innerHTML = colTasks.map(t => {
+          const c = appState.cases.find(x => x.id === t.caseId) || { number: 'General', client: 'Estudio' };
+          const urg = getTaskUrgencyInfo(t);
+
+          return `
+            <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-2xs space-y-2.5 ${urg.borderClass}">
+              <div class="flex items-center justify-between gap-1">
+                <span class="px-2 py-0.5 text-[10px] font-bold rounded-full border ${urg.badgeClass}">${urg.label}</span>
+                <button onclick="deleteTask('${t.id}')" class="text-slate-300 hover:text-red-500">
+                  <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+              <div>
+                <p class="font-bold text-xs text-slate-900 leading-snug">${t.title}</p>
+                <p class="font-mono text-[10px] text-slate-500 mt-1">${c.number}</p>
+                <p class="text-[11px] text-slate-600 truncate">${c.client}</p>
+              </div>
+              <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px]">
+                <span class="font-semibold text-slate-700">${formatDateDisplay(parseLocalDate(t.dueDate))}</span>
+                <select onchange="changeTaskStatus('${t.id}', this.value)" class="bg-slate-100 border border-slate-200 rounded px-1.5 py-0.5 text-[10px] font-semibold text-slate-700 outline-none">
+                  <option value="pendiente" ${t.status === 'pendiente' ? 'selected' : ''}>Pendiente</option>
+                  <option value="redaccion" ${t.status === 'redaccion' ? 'selected' : ''}>En Redacción</option>
+                  <option value="revision" ${t.status === 'revision' ? 'selected' : ''}>Revisión Socio</option>
+                  <option value="presentado" ${t.status === 'presentado' ? 'selected' : ''}>Presentado</option>
+                </select>
+              </div>
+            </div>
+          `;
+        }).join('');
+      });
+
+      // Render Table List View
+      const tbody = document.getElementById('tasks-table-body');
+      tbody.innerHTML = sorted.map(t => {
+        const c = appState.cases.find(x => x.id === t.caseId) || { number: 'General', client: 'Estudio' };
+        const urg = getTaskUrgencyInfo(t);
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-3 px-4"><span class="px-2 py-0.5 text-[10px] font-bold rounded-full border ${urg.badgeClass}">${urg.label}</span></td>
+            <td class="py-3 px-4 font-semibold text-slate-900">${t.title}<span class="block text-[11px] font-normal text-slate-400">${t.legalBasis || ''}</span></td>
+            <td class="py-3 px-4"><span class="font-mono text-slate-600 block">${c.number}</span><span class="text-slate-500">${c.client}</span></td>
+            <td class="py-3 px-4 font-bold text-slate-800">${formatDateDisplay(parseLocalDate(t.dueDate))}</td>
+            <td class="py-3 px-4 uppercase font-semibold text-[11px]">${t.status}</td>
+            <td class="py-3 px-4 text-right space-x-1">
+              ${t.status !== 'presentado' ? `<button onclick="markTaskPresented('${t.id}')" class="px-2.5 py-1 bg-emerald-600 text-white rounded-lg font-semibold">Presentar</button>` : ''}
+              <button onclick="deleteTask('${t.id}')" class="p-1 text-slate-400 hover:text-red-600"><i data-lucide="trash-2" class="w-4 h-4 inline"></i></button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      lucide.createIcons();
+    }
+
+    function openNewTaskModal(preselectedCaseId = null, prefillData = null) {
+      const select = document.getElementById('task-case-id');
+      if (appState.cases.length === 0) {
+        showToast('Primero debes crear al menos un expediente judicial.', 'error');
+        openNewCaseModal();
+        return;
+      }
+
+      select.innerHTML = appState.cases.map(c => `<option value="${c.id}">${c.number} — ${c.client}</option>`).join('');
+      if (preselectedCaseId) select.value = preselectedCaseId;
+
+      document.getElementById('task-title').value = prefillData?.title || '';
+      document.getElementById('task-due-date').value = prefillData?.dueDate || formatDateISO(new Date());
+      document.getElementById('task-legal-basis').value = prefillData?.legalBasis || '';
+      document.getElementById('task-assignee').value = '';
+      document.getElementById('task-status').value = 'pendiente';
+
+      openModal('modal-task');
+    }
+
+    function saveTask(e) {
+      e.preventDefault();
+      const newTask = {
+        id: 'task-' + Date.now(),
+        caseId: document.getElementById('task-case-id').value,
+        title: document.getElementById('task-title').value.trim(),
+        dueDate: document.getElementById('task-due-date').value,
+        status: document.getElementById('task-status').value,
+        legalBasis: document.getElementById('task-legal-basis').value.trim(),
+        assignee: document.getElementById('task-assignee').value.trim()
+      };
+
+      appState.tasks.push(newTask);
+      saveDatabase();
+      closeModal('modal-task');
+      refreshAllViews();
+      showToast('Escrito y vencimiento agendados correctamente.', 'success');
+    }
+
+    function changeTaskStatus(taskId, newStatus) {
+      const t = appState.tasks.find(item => item.id === taskId);
+      if (t) {
+        t.status = newStatus;
+        saveDatabase();
+        refreshAllViews();
+        showToast(`Estado actualizado a: ${newStatus.toUpperCase()}`, 'info');
+      }
+    }
+
+    function markTaskPresented(taskId) {
+      changeTaskStatus(taskId, 'presentado');
+    }
+
+    function deleteTask(taskId) {
+      appState.tasks = appState.tasks.filter(t => t.id !== taskId);
+      saveDatabase();
+      refreshAllViews();
+      showToast('Tarea eliminada de la agenda.', 'info');
+    }
+
+    // =========================================================================
+    // 8. CALCULADORA DE PLAZOS PROCESALES (NORMATIVA PERUANA + SINOE)
+    // =========================================================================
+    function initCalculator() {
+      document.getElementById('calc-start-date').value = formatDateISO(new Date());
+      calculatePeruvianDeadline();
+    }
+
+    function applyDeadlinePreset() {
+      const val = document.getElementById('calc-preset').value;
+      if (val === 'custom') return;
+      const [days, type] = val.split('|');
+      document.getElementById('calc-days').value = days;
+      document.getElementById('calc-day-type').value = type;
+      calculatePeruvianDeadline();
+    }
+
+    function calculatePeruvianDeadline() {
+      const startStr = document.getElementById('calc-start-date').value;
+      const days = parseInt(document.getElementById('calc-days').value, 10) || 1;
+      const dayType = document.getElementById('calc-day-type').value;
+      const applySinoe = document.getElementById('calc-sinoe').checked;
+
+      if (!startStr) return;
+
+      const notifDate = parseLocalDate(startStr);
+      let effectiveDate = new Date(notifDate);
+
+      // Art. 155-C LOPJ: La resolución surte efectos desde el segundo día hábil siguiente
+      if (applySinoe) {
+        const sinoeStep = addBusinessDays(notifDate, 2);
+        effectiveDate = sinoeStep.endDate;
+      }
+
+      let finalDate;
+      let skippedHolidays = [];
+      let totalSkipped = 0;
+
+      if (dayType === 'business') {
+        const res = addBusinessDays(effectiveDate, days);
+        finalDate = res.endDate;
+        skippedHolidays = res.skippedHolidays;
+        totalSkipped = res.totalSkippedNonWorking;
+      } else {
+        finalDate = new Date(effectiveDate);
+        finalDate.setDate(finalDate.getDate() + days);
+        // Art. 183 CC / Art. 147 CPC: Si el último día es inhábil, se prorroga al primer día hábil siguiente
+        while (!isBusinessDay(finalDate)) {
+          finalDate.setDate(finalDate.getDate() + 1);
+          totalSkipped++;
+        }
+      }
+
+      document.getElementById('calc-result-date').textContent = formatDateDisplay(finalDate);
+      document.getElementById('calc-result-dayname').textContent = finalDate.toLocaleDateString('es-PE', {
+        weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+      });
+
+      document.getElementById('calc-detail-notif').textContent = formatDateDisplay(notifDate);
+      document.getElementById('calc-detail-effective').textContent = formatDateDisplay(effectiveDate);
+      document.getElementById('calc-detail-skipped').textContent = `${totalSkipped} días inhábiles`;
+
+      const holBox = document.getElementById('calc-holidays-skipped-box');
+      if (skippedHolidays.length > 0) {
+        holBox.classList.remove('hidden');
+        holBox.innerHTML = `<strong>Feriados nacionales excluidos:</strong> ${skippedHolidays.join(', ')}`;
+      } else {
+        holBox.classList.add('hidden');
+      }
+
+      const presetRaw = document.getElementById('calc-preset').value;
+      const presetLabel = presetRaw !== 'custom' ? presetRaw.split('|')[2] : `Plazo de ${days} días`;
+
+      lastCalculatedResult = {
+        dueDate: formatDateISO(finalDate),
+        title: presetLabel,
+        legalBasis: `${days} días ${dayType === 'business' ? 'hábiles' : 'naturales'}${applySinoe ? ' + Art. 155-C LOPJ (SINOE)' : ''}`
+      };
+    }
+
+    function sendCalculatedToTaskModal() {
+      if (!lastCalculatedResult) calculatePeruvianDeadline();
+      openNewTaskModal(null, lastCalculatedResult);
+    }
+
+    // =========================================================================
+    // 9. EXPORTACIÓN, IMPORTACIÓN, NOTIFICACIONES E INSTALACIÓN PWA
+    // =========================================================================
+    function exportDatabaseJSON() {
+      const dataStr = JSON.stringify(appState, null, 2);
+      const blob = new Blob([dataStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Respaldo_LexPeru_${formatDateISO(new Date())}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Archivo de respaldo .JSON descargado.', 'success');
+    }
+
+    function importDatabaseJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const imported = JSON.parse(e.target.result);
+          if (imported && Array.isArray(imported.cases) && Array.isArray(imported.tasks)) {
+            appState = imported;
+            saveDatabase();
+            refreshAllViews();
+            showToast('Base de datos actualizada exitosamente.', 'success');
+          } else {
+            showToast('El archivo JSON no tiene el formato válido de LexPeru.', 'error');
+          }
+        } catch (err) {
+          showToast('Error al procesar el archivo JSON.', 'error');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function exportTasksCSV() {
+      const headers = ['Urgencia', 'Expediente', 'Cliente', 'Escrito / Tarea', 'Vencimiento', 'Estado', 'Base Legal'];
+      const rows = appState.tasks.map(t => {
+        const c = appState.cases.find(x => x.id === t.caseId) || { number: 'General', client: 'Estudio' };
+        const urg = getTaskUrgencyInfo(t);
+        return [urg.label, c.number, c.client, t.title, t.dueDate, t.status, t.legalBasis || '']
+          .map(val => `"${String(val).replace(/"/g, '""')}"`).join(',');
+      });
+      const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Agenda_Plazos_LexPeru_${formatDateISO(new Date())}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Reporte de plazos exportado a CSV/Excel.', 'success');
+    }
+
+    function resetDemoData() {
+      appState = generateDefaultData();
+      saveDatabase();
+      refreshAllViews();
+      showToast('Datos de demostración restaurados.', 'info');
+    }
+
+    function clearAllData() {
+      appState = { cases: [], tasks: [] };
+      saveDatabase();
+      refreshAllViews();
+      showToast('Base de datos vaciada.', 'info');
+    }
+
+    function downloadStandaloneHTML() {
+      const htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+      const blob = new Blob([htmlContent], { type: 'text/html' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'LexPeru_EstudioJuridico_Portable.html';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Aplicación portable descargada en tu equipo.', 'success');
+    }
+
+    // Dynamic PWA Manifest Injection
+    function setupPWAManifest() {
+      const manifest = {
+        name: 'LexPeru Cloud - Gestión Jurídica',
+        short_name: 'LexPeru',
+        start_url: '.',
+        display: 'standalone',
+        background_color: '#0f172a',
+        theme_color: '#0f172a',
+        description: 'Gestión de expedientes y plazos procesales conforme a normativa peruana.',
+        icons: [
+          {
+            src: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="20" fill="%230f172a"/><text x="50" y="66" font-size="52" text-anchor="middle" fill="%23fbbf24">⚖️</text></svg>',
+            sizes: '192x192',
+            type: 'image/svg+xml'
+          }
+        ]
+      };
+      const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+      const link = document.createElement('link');
+      link.rel = 'manifest';
+      link.href = URL.createObjectURL(blob);
+      document.head.appendChild(link);
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+    });
+
+    function openInstallModal() {
+      openModal('modal-install');
+    }
+
+    async function triggerPWAInstall() {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        const { outcome } = await deferredInstallPrompt.userChoice;
+        if (outcome === 'accepted') {
+          showToast('¡LexPeru Cloud instalado en tu dispositivo!', 'success');
+        }
+        deferredInstallPrompt = null;
+      } else {
+        showToast('Usa el menú de tu navegador → "Instalar aplicación" o descarga el HTML portable.', 'info');
+      }
+    }
+
+    function requestBrowserNotifications() {
+      if (!('Notification' in window)) {
+        showToast('Tu navegador no soporta notificaciones de escritorio.', 'error');
+        return;
+      }
+      Notification.requestPermission().then(permission => {
+        if (permission === 'granted') {
+          const criticalTasks = appState.tasks.filter(t => t.status !== 'presentado' && getTaskUrgencyInfo(t).level === 'critical');
+          new Notification('LexPeru Cloud — Alertas Activas', {
+            body: criticalTasks.length > 0
+              ? `Atención: Tienes ${criticalTasks.length} plazo(s) crítico(s) por vencer hoy.`
+              : 'No tienes plazos vencidos hoy. Te avisaremos ante cualquier urgencia.'
+          });
+          showToast('Notificaciones de plazos activadas.', 'success');
+        } else {
+          showToast('Permiso de notificaciones denegado por el navegador.', 'info');
+        }
+      });
+    }
+
+    // =========================================================================
+    // 10. UTILIDADES DE UI (MODALES Y TOASTS)
+    // =========================================================================
+    function openModal(id) {
+      const m = document.getElementById(id);
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function closeModal(id) {
+      const m = document.getElementById(id);
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        success: 'bg-emerald-900 text-white border-emerald-700',
+        error: 'bg-red-900 text-white border-red-700',
+        info: 'bg-navy-900 text-white border-slate-700'
+      };
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-xl border text-xs font-medium flex items-center justify-between gap-3 transition-all ${colors[type] || colors.info}`;
+      toast.innerHTML = `<span>${message}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    // Initialize Application
+    window.addEventListener('DOMContentLoaded', () => {
+      setupPWAManifest();
+      initCalculator();
+      refreshAllViews();
+    });
+  </script>
+</body>
+</html>
